@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "fs-mtrk-no-status",
+ "inputClass": "preserve-only",
+ "reasons": [
+  "mtrk-unparsable"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "enc-nonminimal-vlq",
+ "inputClass": "accept",
+ "reasons": [],
+ "trailingHex": "",
+ "add": {
+  "tracks": [
+   {
+    "nameHex": "4d656c6f6479",
+    "channel": 3,
+    "program": null,
+    "acceptChannelShare": false,
+    "expectChannelShare": false,
+    "notes": [
+     {
+      "tick": 0,
+      "dur": 480,
+      "pitch": 72,
+      "vel": 100
+     },
+     {
+      "tick": 480,
+      "dur": 480,
+      "pitch": 74,
+      "vel": 90
+     },
+     {
+      "tick": 960,
+      "dur": 960,
+      "pitch": 76,
+      "vel": 80
+     },
+     {
+      "tick": 960,
+      "dur": 480,
+      "pitch": 79,
+      "vel": 70
+     },
+     {
+      "tick": 1920,
+      "dur": 1,
+      "pitch": 72,
+      "vel": 127
+     },
+     {
+      "tick": 1921,
+      "dur": 480,
+      "pitch": 72,
+      "vel": 1
+     },
+     {
+      "tick": 3360,
+      "dur": 481,
+      "pitch": 60,
+      "vel": 64
+     },
+     {
+      "tick": 4321,
+      "dur": 480,
+      "pitch": 0,
+      "vel": 50
+     },
+     {
+      "tick": 4321,
+      "dur": 480,
+      "pitch": 127,
+      "vel": 50
+     }
+    ]
+   }
+  ]
+ }
+}

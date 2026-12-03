@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "bnd-missing-eot",
+ "inputClass": "preserve-only",
+ "reasons": [
+  "mtrk-unparsable"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

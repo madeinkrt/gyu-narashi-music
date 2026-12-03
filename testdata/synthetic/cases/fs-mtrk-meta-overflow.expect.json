@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "fs-mtrk-meta-overflow",
+ "inputClass": "preserve-only",
+ "reasons": [
+  "mtrk-unparsable"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

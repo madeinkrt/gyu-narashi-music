@@ -1,0 +1,15 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "fs-multi-anomaly",
+ "inputClass": "preserve-only",
+ "reasons": [
+  "trailing-bytes",
+  "track-count-mismatch",
+  "mtrk-unparsable"
+ ],
+ "trailingHex": "0102",
+ "add": {
+  "tracks": []
+ }
+}

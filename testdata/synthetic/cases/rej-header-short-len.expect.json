@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "rej-header-short-len",
+ "inputClass": "reject",
+ "reasons": [
+  "header-too-short"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

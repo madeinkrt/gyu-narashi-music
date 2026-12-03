@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "fs-trailing-short",
+ "inputClass": "preserve-only",
+ "reasons": [
+  "trailing-bytes"
+ ],
+ "trailingHex": "000aff",
+ "add": {
+  "tracks": []
+ }
+}

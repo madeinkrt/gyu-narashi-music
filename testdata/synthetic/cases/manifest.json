@@ -1,0 +1,1065 @@
+{
+ "kind": "s0-1-synthetic-corpus",
+ "generator": "gen_corpus.py",
+ "version": "1.0.0",
+ "cases": [
+  {
+   "id": "enc-running-status",
+   "group": "符号化",
+   "items": [
+    "ランニングステータス",
+    "ノートオフ 9n vel0"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 116,
+   "midSha256": "c4a93e45f7039b16394b01c9ea4186df18c61773c215101093e1c66078fd9394",
+   "expectSha256": "32c9fcde606e3d37c6d853619bf625e873088c974793c7b3016bdeb415bc0eb3",
+   "rationale": "ランニングステータスは SMF の正規の符号化（B8-c）。原本はそのまま保持"
+  },
+  {
+   "id": "enc-noteoff-forms",
+   "group": "符号化",
+   "items": [
+    "ノートオフの両表現",
+    "異なるリリースベロシティ"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 130,
+   "midSha256": "ec62282051eb9fe734eb4628ea0175617e37af07b72938c95ed2fdc032649434",
+   "expectSha256": "f0f6c02214a308bff8642515e3aa6ccc464f32a75a55bddcb9a7f0b5b028b94b",
+   "rationale": "8n（リリース 0/0x7F/0x40/0x23）と 9n vel0 を混在。原本は変えない"
+  },
+  {
+   "id": "enc-nonminimal-vlq",
+   "group": "符号化",
+   "items": [
+    "非正規の可変長数値"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 108,
+   "midSha256": "1ca879b2d5eb4786b6095f9e17f9a8f0bbe6e0a710dd3ec3645f60f340bc0a1e",
+   "expectSha256": "683c103a0b82a12dfe332dd646d81b56eecd67c62014cffdf6b09638f9231cfb",
+   "rationale": "デルタ・メタ長の非最小表現（80 00、81 80 00 等）は値が一意で読み切れる（spec 3）。バイトは保持"
+  },
+  {
+   "id": "enc-same-tick-multi",
+   "group": "符号化",
+   "items": [
+    "同 tick 多重イベント"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 142,
+   "midSha256": "bdac1496c29021af3179c7b296c4034c765a8c1143769cb914c3d7efd90ebc7f",
+   "expectSha256": "bf6b9047f3b25a3a3dd999a132a114fb13e477d393467d48681adbbee0dbdbdf",
+   "rationale": "同 tick でオン→オフ等の非正規順を含む。原本の順序を保持"
+  },
+  {
+   "id": "str-tempo-changes",
+   "group": "構造変化",
+   "items": [
+    "テンポ変化"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 233,
+   "midSha256": "64544830bace71d558257103c9b27096ba926af819ffbe82654cbef5ae2238c2",
+   "expectSha256": "eade75fd0bc1c886cbfb490d09b811950db862e2c0c5884dbc4ad73895159e6c",
+   "rationale": "小節頭・拍の途中のテンポ変化。テンポマップを核で取得。追加トラックに複製しない"
+  },
+  {
+   "id": "str-timesig-changes",
+   "group": "構造変化",
+   "items": [
+    "拍子変化"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 227,
+   "midSha256": "2241e85c27cc92e9a135a682eb5ddadb0eca12c72a8c03ad4e288d42b3f85c3b",
+   "expectSha256": "6c352bda37c2fac6c5337e98e2d08dcea70e486824ac0f0b033af82cda1bbe0b",
+   "rationale": "4/4→3/4→7/8→6/8"
+  },
+  {
+   "id": "str-keysig-minor",
+   "group": "構造変化",
+   "items": [
+    "調号変化",
+    "短調"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 226,
+   "midSha256": "e6460729831e8f4ee41027d7fdc7009d38716dcced1287dd222b14f404d14564",
+   "expectSha256": "023cb52422b7a2501bcc1d8a38af5e2616ff84e97be40620e42a3beb2a72f069",
+   "rationale": "D 長調→ロ短調→変ホ長調→イ短調→変イ短調（sf=-7）"
+  },
+  {
+   "id": "ev-sysex",
+   "group": "イベント種別",
+   "items": [
+    "SysEx（完結・分割・F7 エスケープ・長さ0）"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 119,
+   "midSha256": "258bc74647f3fe3cd9c28945c8a65e513f361146edab36bf2508c00466420828",
+   "expectSha256": "2578ff5d607bf366183ef5ffb046fdc69fa58cb3470876ac10944866f0c28ba7",
+   "rationale": "SysEx の各形。核は解釈せずバイト保持"
+  },
+  {
+   "id": "ev-meta-text-unknown",
+   "group": "イベント種別",
+   "items": [
+    "未知メタ",
+    "テキスト類",
+    "シーケンサ固有メタ"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 206,
+   "midSha256": "610cda5a273ef2284e8ea19d6ab0ec4da5b45fb450d8889705d9c8c0c1874d02",
+   "expectSha256": "e8de35a0a365668846467d4c515e9ea9d57c4282b7b0ee7f7a7f73ff0d877f1e",
+   "rationale": "未知メタ 0x60・0x0F、FF 7F 等を黙って捨てない"
+  },
+  {
+   "id": "ev-channel-messages",
+   "group": "イベント種別",
+   "items": [
+    "各種 CC",
+    "ピッチベンド",
+    "アフタータッチ（ポリ・チャンネル）",
+    "プログラム変化（曲中）"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 133,
+   "midSha256": "fec36817ed051bc7dc2aac55bfea4b4d8399b4191eec6b9d2c61ace5c1c82951",
+   "expectSha256": "f2d13b4fa7757cbfeb541a3978665c692636996b9c0c876949b42dc6f8660cdd",
+   "rationale": "§4.2 の関連チャネルイベント。ch1 のみ使用、追加は ch3（共用なし）"
+  },
+  {
+   "id": "ev-multichannel-drums",
+   "group": "イベント種別",
+   "items": [
+    "打楽器を含む多チャンネル",
+    "チャンネル共用警告"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 577,
+   "midSha256": "e237f38f51fa4abdd75d866888e23786239f9f02915efc07935d602f060f0806",
+   "expectSha256": "436d6ee67e324b047f96449f9bca115d1736d17b9b86e4b50352420e12086ca5",
+   "rationale": "16チャンネル（ch10 打楽器）を使用。追加 ch3 は共用になるため明示選択を渡し、警告を期待"
+  },
+  {
+   "id": "bnd-overlap-same-pitch",
+   "group": "境界",
+   "items": [
+    "原本での同音高の重なり"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 103,
+   "midSha256": "2e1ae5abf36329245650bd1551fae8fc1432f1e4c05e538aebf8d2d406e2e8dc",
+   "expectSha256": "59daf20af3032d89a53b0ccf35181b27e68994cca367e2ea172f4a480c789435",
+   "rationale": "原本の重なりに管理トラックの制約を遡及しない"
+  },
+  {
+   "id": "bnd-zero-length",
+   "group": "境界",
+   "items": [
+    "長さゼロ"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 99,
+   "midSha256": "484b06d30b8cd03186aae05dd5231fb0c28f9b7755225a997fc093ec32cefa80",
+   "expectSha256": "f28751f25f1bc45793cb2ccea2a0cbe5dbc83eac4bc502ce2b6145ca2e709cc5",
+   "rationale": "長さ0のノート（8n・9n vel0 の両方）を保持"
+  },
+  {
+   "id": "bnd-eot-time-padding",
+   "group": "境界",
+   "items": [
+    "終端後の余白（時間上）"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 91,
+   "midSha256": "eb51121206a7e6e9b6b481a256cc31267b0025a64597be7c8de6913e12da0611",
+   "expectSha256": "dad4259f8d06620667c40a2b885d46c457181e6603aa5059003445998327c312",
+   "rationale": "最後のノートから 100 拍後の終端は正常（spec 3）"
+  },
+  {
+   "id": "bnd-bytes-after-eot",
+   "group": "境界",
+   "items": [
+    "終端後の余白（トラック内のバイト）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 97,
+   "midSha256": "2054b3121e09fe0d70631593c21be7a197945ca8afdb9d783e7e49c84fca12b3",
+   "expectSha256": "25315af750de10c44a8c70fd6cb3810bc186f567f18878427513ffb6d738ac7a",
+   "rationale": "終端は最後のイベント（B8-h）。トラック内の終端後バイトは内部を読み切れない→保全のみ（安全側）"
+  },
+  {
+   "id": "bnd-missing-eot",
+   "group": "境界",
+   "items": [
+    "終端なし"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 87,
+   "midSha256": "f9c3da2c151ddb5dc1474d800907e02d3d6578eba110f39d7fb6bf5ae0c7456f",
+   "expectSha256": "6a29813039c403f4855f6a139833b5359650bd6f84d088551436f6c3f57d7a53",
+   "rationale": "終端は省略不可（B8-h）"
+  },
+  {
+   "id": "fs-alien-between",
+   "group": "ファイル構造",
+   "items": [
+    "MTrk 以外のチャンク（既存トラック間）"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 248,
+   "midSha256": "8f7076fd83679fd9cb1a495b52ba2dd0c7ee6a9fbd3ec0057a4f9e2595302f53",
+   "expectSha256": "d27540c14bf700aff02580bfb77550ccc29d76bb6459e654c0978de2d0fd9076",
+   "rationale": "非 MTrk は宣言数に数えない（B8-g）。位置・バイト不変"
+  },
+  {
+   "id": "fs-alien-first",
+   "group": "ファイル構造",
+   "items": [
+    "MTrk 以外のチャンク（ヘッダ直後）"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 240,
+   "midSha256": "352a641fc196b3ddb054944259e78e22b7c2792120771396e22ab08e876bdc97",
+   "expectSha256": "0f472e77050964d647dbe0d981f6864d2b691731f9acb8223f90890c6d193791",
+   "rationale": "ヘッダ直後の非 MTrk"
+  },
+  {
+   "id": "fs-alien-end",
+   "group": "ファイル構造",
+   "items": [
+    "MTrk 以外のチャンク（末尾）"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 240,
+   "midSha256": "0a332f8dc79e1def51ac6a0b5880c7aa6044110f667066379dc25c96d6fe0bef",
+   "expectSha256": "be15868e404dbea12c1f25ff05b03e920a7312cde21f7a83491e0776c58c271b",
+   "rationale": "末尾の非 MTrk の後ろ（ファイル末尾）に追加トラックを付ける"
+  },
+  {
+   "id": "fs-extended-header",
+   "group": "ファイル構造",
+   "items": [
+    "拡張ヘッダ"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 217,
+   "midSha256": "d8c0e577e3c4b715eacf1a8ef44098880ba6a2322769c838853665dbcd649f21",
+   "expectSha256": "db0a803d3029a0c43cf341138233bfa77b7eaf5cb13808d2796b0a8ca2211e44",
+   "rationale": "ヘッダ長 10。拡張部は逐語保持（B8-a）"
+  },
+  {
+   "id": "fs-extended-header-alien",
+   "group": "ファイル構造",
+   "items": [
+    "拡張ヘッダ",
+    "MTrk 以外のチャンク（複数）"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 283,
+   "midSha256": "1fb8b3e204ab64f53cb31b111583c7ce3cca00ea1da0b6c84f99401936f9ccaa",
+   "expectSha256": "e5fd19e4e62242e0c7a4373afb29214953888ef58b5793bc97c14cd7990be6cd",
+   "rationale": "拡張ヘッダと非 MTrk の組合せ"
+  },
+  {
+   "id": "fs-trailing-short",
+   "group": "ファイル構造",
+   "items": [
+    "末尾の余りバイト（8バイト未満）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "trailing-bytes"
+   ],
+   "trailingHex": "000aff",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 216,
+   "midSha256": "114ba7d26d90a503118815984aa9104b5ee8c6fab139d7f8dc21386101adfdb4",
+   "expectSha256": "dde9edb99a249c9b878082472faaefae38523a2a15a5590eeae3f16e975a52a6",
+   "rationale": "チャンクとして読めない余り（spec 2.2-1）"
+  },
+  {
+   "id": "fs-trailing-long",
+   "group": "ファイル構造",
+   "items": [
+    "末尾の余りバイト（8バイト以上、非印字 ID）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "trailing-bytes"
+   ],
+   "trailingHex": "000000000000000000000000",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 225,
+   "midSha256": "da5e6cd8d9e77b5bb818d18febafa166ba88f6d74fa9313690713642c4162e9b",
+   "expectSha256": "15e8890ee8be22330a34eb11031c5b0c86105fbe08ebed7aa4f21fc248ea4d12",
+   "rationale": "ID が印字可能でない→余り（spec 2.2-2）"
+  },
+  {
+   "id": "fs-ntrks-more",
+   "group": "ファイル構造",
+   "items": [
+    "宣言トラック数不一致（多い）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "track-count-mismatch"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 213,
+   "midSha256": "bd474d13f9379aedb95da3d0b0425f30bfe33335db964dad18022b5b9f9e0eff",
+   "expectSha256": "4e680a7c3feb5c1a2b9196d90db1583cf5df8a53ec7deb81f962cc23dbd25499",
+   "rationale": "宣言4・実数3"
+  },
+  {
+   "id": "fs-ntrks-less",
+   "group": "ファイル構造",
+   "items": [
+    "宣言トラック数不一致（少ない）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "track-count-mismatch"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 213,
+   "midSha256": "8df2ee41aeb813c9e0fb4e90a1c59c91aa9f3f7b8a3547550288794de4767b1a",
+   "expectSha256": "e945349b44355cae5d111668439291ce828dc727fa202b4ea6dcba25ba0abc5e",
+   "rationale": "宣言2・実数3"
+  },
+  {
+   "id": "fs-ntrks-counts-alien",
+   "group": "ファイル構造",
+   "items": [
+    "宣言トラック数不一致（非 MTrk を数えた宣言）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "track-count-mismatch"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 240,
+   "midSha256": "d5087cbbd8243d9b6c8e6a19527af6e65cab02a53bcf33ee430e7f2b2e39f536",
+   "expectSha256": "c77f4bcd231baa816862f3ecffbf452e4ef0cff32918f4f42a97dde21d4f21f7",
+   "rationale": "宣言4＝MTrk3＋非MTrk1。ntrks は MTrk だけ数える（B8-g）"
+  },
+  {
+   "id": "fs-mtrk-no-status",
+   "group": "ファイル構造",
+   "items": [
+    "チャンク境界は読めるが MTrk 内部を解析不能（先頭にステータスなし）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 77,
+   "midSha256": "7c5d073506ed079e84cb9dac4a21a6acf3943164874ff72d9cee4e09cb595d79",
+   "expectSha256": "cd516b948e13f5d3a5b4c46d6aa2e7321016c11844aee4f3ac43ae86b52f5968",
+   "rationale": "トラック先頭のデータバイト（B8-c）"
+  },
+  {
+   "id": "fs-mtrk-meta-overflow",
+   "group": "ファイル構造",
+   "items": [
+    "MTrk 内部を解析不能（メタ長がチャンクを超える）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 79,
+   "midSha256": "e9dc6f213fd8067e0537ebfd60ae5a532efae50359b52c91a8252c620bf9b75b",
+   "expectSha256": "d1b21924bf6429e6b2310e043550ced2390111b86ee5791ce2f8b2d00f87a6da",
+   "rationale": "メタの長さがチャンク残りを超える"
+  },
+  {
+   "id": "fs-mtrk-rs-after-meta",
+   "group": "ファイル構造",
+   "items": [
+    "MTrk 内部を解析不能（メタ直後のランニングステータス）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 85,
+   "midSha256": "7d60d51fc31a561d3b7391f4581a73e4ec866e1f7c04075287bf7f925ffefd65",
+   "expectSha256": "d8daeadcf6ad127aed509b1ed75c9d4a32c5444db2af77cee295075982061708",
+   "rationale": "メタはランニングステータスを打ち消す（B8-c）"
+  },
+  {
+   "id": "fs-mtrk-system-common",
+   "group": "ファイル構造",
+   "items": [
+    "MTrk 内部を解析不能（F2 システムコモン）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 77,
+   "midSha256": "6beeeb59d960ae9270afc89677ad6af42beebd5247c78c23ad481e0a9f3a9f04",
+   "expectSha256": "fb955605e811822396e29f44bf06ca833a46ffc82c6bb5a0ddaa92bf127d8a3e",
+   "rationale": "F1〜F6 はトラック内に置けない"
+  },
+  {
+   "id": "fs-mtrk-vlq-too-long",
+   "group": "ファイル構造",
+   "items": [
+    "MTrk 内部を解析不能（5バイトの可変長数値）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 81,
+   "midSha256": "e5332d5a9946668a434cac5b79728b3f9656d7858145fb438f0cb1e2ec0bac06",
+   "expectSha256": "4f74093a553007b67ac732d8fa4312d7468fb5d91e7161d8fe13d5613ff5aafb",
+   "rationale": "可変長数値は4バイトまで"
+  },
+  {
+   "id": "fs-multi-anomaly",
+   "group": "ファイル構造",
+   "items": [
+    "複数異常（余り＋宣言数不一致＋内部解析不能）"
+   ],
+   "inputClass": "preserve-only",
+   "reasons": [
+    "trailing-bytes",
+    "track-count-mismatch",
+    "mtrk-unparsable"
+   ],
+   "trailingHex": "0102",
+   "paths": [
+    "no-edit",
+    "add-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 89,
+   "midSha256": "1d44a96db111e7afe92946c84a85b277c26b3e1e5f1408df21b4904818ee08f1",
+   "expectSha256": "faa77c2b4f08ab0e6fc51daffb244ca5648779119a7f80333363a766d2bd3e66",
+   "rationale": "拒否に当たらない異常は全理由を列挙（spec 5）"
+  },
+  {
+   "id": "env-div-96",
+   "group": "環境差",
+   "items": [
+    "480 以外の分解能"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 201,
+   "midSha256": "d83fa8ca146c75f15eadff7b063cbc8ac117239a71334117b9420faeda2b4b5f",
+   "expectSha256": "20d970405f70a32b06d7a412fc18838428ef907056e21b193efe625689832c79",
+   "rationale": "原分解能のまま。追加ノートは分解能に応じた整数 tick"
+  },
+  {
+   "id": "env-div-960",
+   "group": "環境差",
+   "items": [
+    "480 以外の分解能"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 213,
+   "midSha256": "cb189707b5410d646ae5bf90fce4b5c7af4b74fb41a0ce1b4ed6a9581b51cb5f",
+   "expectSha256": "827f3954af198775ea38e83cdd442a2d586219b35c52fdc846d3180d8bd6c4ce",
+   "rationale": "原分解能のまま。追加ノートは分解能に応じた整数 tick"
+  },
+  {
+   "id": "env-div-1",
+   "group": "環境差",
+   "items": [
+    "480 以外の分解能"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 198,
+   "midSha256": "8c2111f0da41a46a50093701bd800e32b8d8b53fe1fc07c75c6676fdb1e2c4f8",
+   "expectSha256": "83b0d96b2f99e64b632eca6040eeeac411d5b3f6f05db4288e2e96bbcda4ed89",
+   "rationale": "原分解能のまま。追加ノートは分解能に応じた整数 tick"
+  },
+  {
+   "id": "env-div-32767",
+   "group": "環境差",
+   "items": [
+    "480 以外の分解能"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 228,
+   "midSha256": "fd2290a38a3a3382413953b0b26534c3fe76d8bde61a1a2a9b11ca11e19bd376",
+   "expectSha256": "a9575d8df1ab09b25d5c408bf45a936f3c2e08ea7acd3cfa6d692dd6f45bd18b",
+   "rationale": "原分解能のまま。追加ノートは分解能に応じた整数 tick"
+  },
+  {
+   "id": "env-sjis-name",
+   "group": "環境差",
+   "items": [
+    "日本語（非 UTF-8）トラック名"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 116,
+   "midSha256": "66307f2272d6c866bc1c819168eb4a7599d348fff8515cf016d71fe348835725",
+   "expectSha256": "6ccd92b56d2ab52e3b6c56ac5f135788e76f2f5ce55f666a1ec347d266e19e91",
+   "rationale": "Shift_JIS と UTF-8 として不正なバイトを含む名前・テキスト。生バイトを再符号化しない"
+  },
+  {
+   "id": "add-program-channel",
+   "group": "管理トラック",
+   "items": [
+    "プログラム指定あり",
+    "別チャンネル"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 213,
+   "midSha256": "a3151cf4193eaa76d47608f123ed9889b10d5f146b9ade1ccf2a26b398e8276e",
+   "expectSha256": "ff67310ec8bcc69a4d82be1bcb4417f9766d16e10fe9294d7eaf588c8466da42",
+   "rationale": "J6：指定時だけプログラムチェンジを書く。ch5"
+  },
+  {
+   "id": "add-two-tracks",
+   "group": "管理トラック",
+   "items": [
+    "追加2本の連結"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 2,
+   "size": 213,
+   "midSha256": "a3151cf4193eaa76d47608f123ed9889b10d5f146b9ade1ccf2a26b398e8276e",
+   "expectSha256": "8e849cdfd54b5b6289befc4d588b194f9bca3397c0c6dfcea0d38b5d316e6990",
+   "rationale": "宣言数＋2、末尾に2本。複数メロディの利用者向け機能ではなく保全・検証の処理"
+  },
+  {
+   "id": "add-empty-track",
+   "group": "管理トラック",
+   "items": [
+    "ノートなしの追加"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 213,
+   "midSha256": "a3151cf4193eaa76d47608f123ed9889b10d5f146b9ade1ccf2a26b398e8276e",
+   "expectSha256": "48eadcb15f1af674fb5765163111ff3da6c0c7723cb1b68ee7189a176f081b2c",
+   "rationale": "名前と終端だけの管理トラック"
+  },
+  {
+   "id": "big-32x4000",
+   "group": "規模・拒否",
+   "items": [
+    "大きなファイル"
+   ],
+   "inputClass": "accept",
+   "reasons": [],
+   "trailingHex": "",
+   "paths": [
+    "no-edit",
+    "add"
+   ],
+   "addedTracks": 1,
+   "size": 768766,
+   "midSha256": "2b17c55e80ac3b9cc7d60d126cd8a21b650c92347dc9edb30be854a78d9fc5ad",
+   "expectSha256": "60463be40000212a924eb4fe74a391212494746cb1850dea4ccbd6987468d51e",
+   "rationale": "33 トラック・128,000 音・ランニングステータス。ch3 は使用中のため共用の明示選択を渡す"
+  },
+  {
+   "id": "rej-type0",
+   "group": "規模・拒否",
+   "items": [
+    "Type 0"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "format-0"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 109,
+   "midSha256": "95ca059f70dd678a7f28bff96ad7717af2541e6831ac34e69acc5aef683e7f65",
+   "expectSha256": "9981f3d63d31c2dd2eac756c1588b8ddedd70981c8c9d091b2fe8432b06454ca",
+   "rationale": "形式を変えないと追加できない（§4.6）。変換して受理しない"
+  },
+  {
+   "id": "rej-type2",
+   "group": "規模・拒否",
+   "items": [
+    "Type 2"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "format-2"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 213,
+   "midSha256": "f327583c822baa15b66e47e2802984d3e5e3e24888cd6e4babf9d87f8dd719af",
+   "expectSha256": "cd24d776bd04d59a9213f1237009e8be341565cd97ae66da8ed08537cd147939",
+   "rationale": ""
+  },
+  {
+   "id": "rej-format-unknown",
+   "group": "規模・拒否",
+   "items": [
+    "未知の形式種別（3）"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "format-unknown"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 213,
+   "midSha256": "eb887d6899dbd72cb9bfc555f374da636a5b4d7bf44b9feaa8c5052b79012b7f",
+   "expectSha256": "073e9677913356089c7349bdfbad137bc17746759fc4ba9deb3efa886f34ee4a",
+   "rationale": "設計に明記なし。安全側で拒否（spec 2.1-4）"
+  },
+  {
+   "id": "rej-smpte",
+   "group": "規模・拒否",
+   "items": [
+    "SMPTE 分解能"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "smpte-division"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 213,
+   "midSha256": "d2e85253f8b34f2c36a90c39805107d343218a72c4c6c17fd2e12e679824b951",
+   "expectSha256": "29c1e3db64f7834e8ad4af7978372b8323cae848a1b2a7e79db891a7021acfa2",
+   "rationale": "-25fps・40"
+  },
+  {
+   "id": "rej-zero-division",
+   "group": "規模・拒否",
+   "items": [
+    "分解能0"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "zero-division"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 213,
+   "midSha256": "1071978d8b125361e2fd11f450d255584c674256698baefa40c1a34dbaa855a0",
+   "expectSha256": "7401d41f3942a6408e93c3b3e30d9ae03bffc603a55ec32444e6a0b1ae5f55a3",
+   "rationale": "設計に明記なし。拍基準として無効。安全側で拒否"
+  },
+  {
+   "id": "rej-no-header",
+   "group": "規模・拒否",
+   "items": [
+    "ヘッダ欠落"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "no-header"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 199,
+   "midSha256": "90bd885b6dbfa267bbe536e525741a2e78d2fcc7595950bce4ea8edeee82bf8a",
+   "expectSha256": "824775056de372542264dc94aa8bd7e4506ed02f35f299bf99bac622d9127100",
+   "rationale": ""
+  },
+  {
+   "id": "rej-empty",
+   "group": "規模・拒否",
+   "items": [
+    "ヘッダ欠落（空ファイル）"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "no-header"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 0,
+   "midSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "expectSha256": "7a81ae644e58d4853a3d2bea2d9ff989e200690a01fcc96dd3bb906f2ec6815f",
+   "rationale": ""
+  },
+  {
+   "id": "rej-header-short-len",
+   "group": "規模・拒否",
+   "items": [
+    "ヘッダ長が6未満"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "header-too-short"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 59,
+   "midSha256": "46f49615347a8a3d37548a2fdf37bfa322629105435a9efe4ec117ca8503152d",
+   "expectSha256": "69e160e4c9326d36c3ea0ebbc6bf6bfda428122a56a1550accedd3d122d654ee",
+   "rationale": "設計に明記なし。ヘッダの必須項目を欠く→安全側で拒否"
+  },
+  {
+   "id": "rej-header-truncated",
+   "group": "規模・拒否",
+   "items": [
+    "ヘッダのチャンク長がファイルを超える"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "chunk-overflow"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 10,
+   "midSha256": "f95635a75797fea0aea69dfe86bb28310a302930e8b309ae9975a2e7628e7da9",
+   "expectSha256": "594194057037670f6f1dc4bbd07eefcc6c3b3bafdc5890dbdd033d975cd09e03",
+   "rationale": ""
+  },
+  {
+   "id": "rej-chunk-overflow",
+   "group": "規模・拒否",
+   "items": [
+    "宣言チャンク長がファイルを超える（MTrk）"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "chunk-overflow"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 203,
+   "midSha256": "c2b91ed51e38527f4e63866a2c6bfe4f1da0505e9f7d0ddfcda0916018711444",
+   "expectSha256": "b384e17f24564379460b391f6e7137b83fcf7ee2065edbc3ac3e49ffd057b668",
+   "rationale": "最後の MTrk が途中で切れている"
+  },
+  {
+   "id": "rej-alien-overflow",
+   "group": "規模・拒否",
+   "items": [
+    "宣言チャンク長がファイルを超える（非 MTrk）"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "chunk-overflow"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 226,
+   "midSha256": "3d37414ed7c800e43c25eae05badeac5e8816bb129ad6636f8a50497daea2dd3",
+   "expectSha256": "14f373524ee27a87d34d40f02fa9e21ccbbab4f532f63397e4bd349f79503c68",
+   "rationale": "ID が印字可能なのでチャンクとして読み、長さ超過で拒否（spec 2.2-3）"
+  },
+  {
+   "id": "rej-type0-trailing",
+   "group": "規模・拒否",
+   "items": [
+    "複数異常（Type 0＋余り）"
+   ],
+   "inputClass": "reject",
+   "reasons": [
+    "format-0"
+   ],
+   "trailingHex": "",
+   "paths": [
+    "load-rejected"
+   ],
+   "addedTracks": 0,
+   "size": 110,
+   "midSha256": "1be6ec0ad3bdf85564dc38f5bb54158515ac7fd1ccbba5fcbf4f8dce8b80acbd",
+   "expectSha256": "654ae38ec1650e9f8a3dcc02ec91271c3de8ec46e0462ba79c626d46e9af6062",
+   "rationale": "拒否は保全のみより優先（spec 2・5）"
+  }
+ ]
+}

@@ -1,0 +1,122 @@
+{
+  "format": "midi-design-project",
+  "formatVersion": "0.1.0",
+  "project": {
+    "id": "pj1",
+    "title": "add-program-channel",
+    "createdAt": "2026-12-03T00:00:00+09:00",
+    "modifiedAt": "2026-12-03T00:00:00+09:00",
+    "revision": 2
+  },
+  "midi": {
+    "file": "song.mid",
+    "sha256": "01a81bf0eac85305fb75d3102fe9c82ce0b2ef15b9050c22b5b05add6f3b5ae2",
+    "smfFormat": 1,
+    "division": 480
+  },
+  "source": {
+    "file": "source/acc.mid",
+    "sha256": "a3151cf4193eaa76d47608f123ed9889b10d5f146b9ade1ccf2a26b398e8276e",
+    "originalName": "add-program-channel.mid",
+    "trackCount": 3,
+    "chunkCount": 3,
+    "inputClass": "accept",
+    "reasons": []
+  },
+  "ids": {
+    "nextNoteSeq": 10,
+    "nextTrackSeq": 2
+  },
+  "tracks": [
+    {
+      "index": 0,
+      "role": "source",
+      "chunkSha256": "c38c4aa9656794219fc15d508980a8cab738f3ed79aa74ae0f55a61f84519447"
+    },
+    {
+      "index": 1,
+      "role": "source",
+      "chunkSha256": "768bb0a175e5548d323a693b9d2953c8d5b0493916d0067750c17653bbcb20dd"
+    },
+    {
+      "index": 2,
+      "role": "source",
+      "chunkSha256": "991d5fdfe55fc1c067ab0e8f27bfef3f084219f38db2ccaba192cd3f9403850e"
+    },
+    {
+      "index": 3,
+      "role": "managed",
+      "trackId": "t1",
+      "name": "Melody",
+      "channel": 5,
+      "program": 40,
+      "noteIndex": [
+        {
+          "id": "n1",
+          "tick": 0,
+          "dur": 480,
+          "pitch": 72,
+          "vel": 100
+        },
+        {
+          "id": "n2",
+          "tick": 480,
+          "dur": 480,
+          "pitch": 74,
+          "vel": 90
+        },
+        {
+          "id": "n3",
+          "tick": 960,
+          "dur": 960,
+          "pitch": 76,
+          "vel": 80
+        },
+        {
+          "id": "n4",
+          "tick": 960,
+          "dur": 480,
+          "pitch": 79,
+          "vel": 70
+        },
+        {
+          "id": "n5",
+          "tick": 1920,
+          "dur": 1,
+          "pitch": 72,
+          "vel": 127
+        },
+        {
+          "id": "n6",
+          "tick": 1921,
+          "dur": 480,
+          "pitch": 72,
+          "vel": 1
+        },
+        {
+          "id": "n7",
+          "tick": 3360,
+          "dur": 481,
+          "pitch": 60,
+          "vel": 64
+        },
+        {
+          "id": "n8",
+          "tick": 4321,
+          "dur": 480,
+          "pitch": 0,
+          "vel": 50
+        },
+        {
+          "id": "n9",
+          "tick": 4321,
+          "dur": 480,
+          "pitch": 127,
+          "vel": 50
+        }
+      ]
+    }
+  ],
+  "proposals": [],
+  "decisions": []
+}

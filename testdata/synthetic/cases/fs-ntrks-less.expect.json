@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "fs-ntrks-less",
+ "inputClass": "preserve-only",
+ "reasons": [
+  "track-count-mismatch"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

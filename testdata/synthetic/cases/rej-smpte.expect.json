@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "rej-smpte",
+ "inputClass": "reject",
+ "reasons": [
+  "smpte-division"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

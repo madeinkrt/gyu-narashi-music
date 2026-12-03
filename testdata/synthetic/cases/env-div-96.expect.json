@@ -1,0 +1,75 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "env-div-96",
+ "inputClass": "accept",
+ "reasons": [],
+ "trailingHex": "",
+ "add": {
+  "tracks": [
+   {
+    "nameHex": "4d656c6f6479",
+    "channel": 3,
+    "program": null,
+    "acceptChannelShare": false,
+    "expectChannelShare": false,
+    "notes": [
+     {
+      "tick": 0,
+      "dur": 96,
+      "pitch": 72,
+      "vel": 100
+     },
+     {
+      "tick": 96,
+      "dur": 96,
+      "pitch": 74,
+      "vel": 90
+     },
+     {
+      "tick": 192,
+      "dur": 192,
+      "pitch": 76,
+      "vel": 80
+     },
+     {
+      "tick": 192,
+      "dur": 96,
+      "pitch": 79,
+      "vel": 70
+     },
+     {
+      "tick": 384,
+      "dur": 1,
+      "pitch": 72,
+      "vel": 127
+     },
+     {
+      "tick": 385,
+      "dur": 96,
+      "pitch": 72,
+      "vel": 1
+     },
+     {
+      "tick": 672,
+      "dur": 97,
+      "pitch": 60,
+      "vel": 64
+     },
+     {
+      "tick": 865,
+      "dur": 96,
+      "pitch": 0,
+      "vel": 50
+     },
+     {
+      "tick": 865,
+      "dur": 96,
+      "pitch": 127,
+      "vel": 50
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "rej-alien-overflow",
+ "inputClass": "reject",
+ "reasons": [
+  "chunk-overflow"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

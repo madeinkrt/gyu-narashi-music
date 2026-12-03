@@ -1,0 +1,13 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "rej-type0-trailing",
+ "inputClass": "reject",
+ "reasons": [
+  "format-0"
+ ],
+ "trailingHex": "",
+ "add": {
+  "tracks": []
+ }
+}

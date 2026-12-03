@@ -1,0 +1,20 @@
+{
+ "kind": "verify-expect",
+ "version": 1,
+ "caseId": "add-empty-track",
+ "inputClass": "accept",
+ "reasons": [],
+ "trailingHex": "",
+ "add": {
+  "tracks": [
+   {
+    "nameHex": "4d656c6f6479",
+    "channel": 3,
+    "program": null,
+    "acceptChannelShare": false,
+    "expectChannelShare": false,
+    "notes": []
+   }
+  ]
+ }
+}
