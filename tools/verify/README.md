@@ -17,11 +17,14 @@
 python -I -B tools\verify\verify_smf.py --mode {add|no-edit|reject} ^
     --source <原本.mid> --expect <期待値.json> --output <出力.mid> ^
     --report <報告.json> [--report-md <報告.md>] ^
-    [--export-revision N] [--persisted-revision N] [--output-name NAME]
+    [--export-revision N] [--persisted-revision N] [--output-name NAME] ^
+    [--meta-edits <編集の意図.json>]
 ```
 
+- `--meta-edits`（1.1）：原本のテンポ・拍子・調号を編集した出力を、明示した編集の意図に基づいて検査する（検証器が原本と意図から参照列を自前で組み立てて V1〜V7 を判定し、追加の VM で原本との差が意図の範囲だけであることを確かめる。従来条件の V2・V3・V7 も報告の `metaEdit.traditional` に残す）。仕様は `spec/verify-report.md` §6。
+
 - 報告（JSON・md）が既にあれば上書きせず終了コード 2。
-- 報告の `at` は +09:00 固定の時刻。`toolVersion` は `verify_smf 1.0.0`。
+- 報告の `at` は +09:00 固定の時刻。`toolVersion` は `verify_smf 1.1.0`（2026-12-04、メタ編集の例外検査 `--meta-edits`・VM を追加。`spec/verify-report.md` §6）。
 
 ## 終了コード
 

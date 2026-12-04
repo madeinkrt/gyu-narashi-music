@@ -261,7 +261,7 @@ class TestAdd(Base):
         self.assertEqual(rep["output"]["exportRevision"], 2)
         self.assertIsNone(rep["output"]["revisionNote"])
         self.assertTrue(rep["at"].endswith("+09:00"))
-        self.assertEqual(rep["toolVersion"], "verify_smf 1.0.0")
+        self.assertEqual(rep["toolVersion"], "verify_smf 1.1.0") # （F13）：メタ編集の例外検査を加えて 1.1.0（旧期待値 1.0.0）
 
     def test_canonical_builder_matches_hand_bytes(self):
         spec = {"name": MELODY, "channel": 3, "program": None,
@@ -538,3 +538,118 @@ class TestOtherModes(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------- meta-edit exception (VM, --meta-edits)
+
+# conductor with a text event (non-minimal delta), a mid-song tempo and time signature
+#   0 tempo@0 500000, 1 ts@0 4/4 (24,8), 2 key@0 D major, 3 text@480 (delta 80 83 60), 4 tempo@1920 400000, 5 ts@1920 3/4 (36,8), 6 EOT@3840
+def cond2(t0=b"\x07\xa1\x20", ts0=b"\x04\x02\x18\x08", key=b"\x02\x00", mid=None, tail=None):
+    head = (b"\x00\xff\x51\x03" + t0 + b"\x00\xff\x58\x04" + ts0 + b"\x00\xff\x59\x02" + key
+            + b"\x80\x83\x60\xff\x01\x02hi")
+    if mid is None:
+        mid = b"\x8b\x20\xff\x51\x03\x06\x1a\x80" + b"\x00\xff\x58\x04\x03\x02\x24\x08"
+    if tail is None:
+        tail = b"\x8f\x00\xff\x2f\x00"
+    return chunk(b"MTrk", head + mid + tail)
+
+
+def src2(c=None):
+    return mthd(ntrks=2) + (c if c is not None else cond2()) + ALIEN + PIANO
+
+
+class TestMetaEditException(Base):
+    def run_m(self, mode, src, out, intent, exp=None, extra=()):
+        ip = os.path.join(self.tmp, "intent%d.json" % (self.n + 1))
+        with open(ip, "w", encoding="utf-8") as f:
+            json.dump({"kind": "meta-edit-intent", "version": 1, "edits": intent}, f)
+        return self.run_v(mode, src, exp or expect(), out, extra=("--meta-edits", ip) + tuple(extra))
+
+    def test_value_edit_pass_and_traditional_fail(self):
+        out = src2(cond2(t0=b"\x09\x27\xc0"))     # 600000
+        code, rep = self.run_m("no-edit", src2(), out, [{"op": "setTempo", "track": 0, "order": 0, "tick": 0, "usPerQuarter": 600000}])
+        self.assertPass(code, rep)
+        self.assertEqual(self.result(rep, "VM"), "pass")
+        self.assertEqual(rep["metaEdit"]["traditional"]["V7"]["result"], "fail")
+        self.assertEqual(rep["metaEdit"]["traditional"]["V2"]["result"], "fail")
+        # without the intent, the traditional strict check fails (V2/V7)
+        code2, rep2 = self.run_v("no-edit", src2(), expect(), out)
+        self.assertFail(code2, rep2, "V2", "V7")
+
+    def test_wrong_value_or_extra_change_fails(self):
+        out = src2(cond2(t0=b"\x09\x27\xc1"))     # 600001 != intent
+        code, rep = self.run_m("no-edit", src2(), out, [{"op": "setTempo", "track": 0, "order": 0, "tick": 0, "usPerQuarter": 600000}])
+        self.assertFail(code, rep, "VM", "V7")
+        out2 = mthd(ntrks=2) + cond2(t0=b"\x09\x27\xc0") + chunk(b"XFIH", b"\x01\x02\x04") + PIANO   # non-target chunk changed
+        code, rep = self.run_m("no-edit", src2(), out2, [{"op": "setTempo", "track": 0, "order": 0, "tick": 0, "usPerQuarter": 600000}])
+        self.assertFail(code, rep, "VM", "V2")
+        out3 = src2(cond2(t0=b"\x09\x27\xc0", ts0=b"\x04\x02\x18\x09"))   # aux byte changed too
+        code, rep = self.run_m("no-edit", src2(), out3, [{"op": "setTempo", "track": 0, "order": 0, "tick": 0, "usPerQuarter": 600000}])
+        self.assertFail(code, rep, "VM")
+
+    def test_move_add_delete_pass(self):
+        # move tempo@1920 → 960; add tempo 300000 @2880 and 5/8 @2880 (aux from 3/4: 36,8); keysig D→E♭ (sf -3)
+        mid = (b"\x83\x60\xff\x51\x03\x06\x1a\x80" + b"\x87\x40\xff\x58\x04\x03\x02\x24\x08"
+               + b"\x87\x40\xff\x51\x03\x04\x93\xe0" + b"\x00\xff\x58\x04\x05\x03\x24\x08")
+        out = src2(cond2(key=b"\xfd\x00", mid=mid, tail=b"\x87\x40\xff\x2f\x00"))
+        intent = [{"op": "moveMeta", "track": 0, "order": 4, "tick": 1920, "toTick": 960},
+                  {"op": "addTempo", "toTick": 2880, "usPerQuarter": 300000},
+                  {"op": "addTimeSig", "toTick": 2880, "numerator": 5, "denominator": 8},
+                  {"op": "setKeySig", "track": 0, "order": 2, "tick": 0, "sharpsFlats": -3}]
+        code, rep = self.run_m("no-edit", src2(), out, intent)
+        self.assertPass(code, rep)
+        self.assertEqual(rep["metaEdit"]["counts"], {"valueEdits": 1, "moves": 1, "deletes": 0, "adds": 2})
+        self.assertEqual(rep["metaEdit"]["traditional"]["V3"]["result"], "fail")
+        # delete ts@1920: its delta merges into the EOT (1920 stays the raw 8f 00)
+        out_d = src2(cond2(mid=b"\x8b\x20\xff\x51\x03\x06\x1a\x80"))
+        code, rep = self.run_m("no-edit", src2(), out_d, [{"op": "deleteMeta", "track": 0, "order": 5, "tick": 1920}])
+        self.assertPass(code, rep)
+
+    def test_structural_negatives(self):
+        intent = [{"op": "moveMeta", "track": 0, "order": 4, "tick": 1920, "toTick": 960}]
+        good_mid = b"\x83\x60\xff\x51\x03\x06\x1a\x80" + b"\x87\x40\xff\x58\x04\x03\x02\x24\x08"
+        # wrong destination tick (961)
+        bad = src2(cond2(mid=b"\x83\x61\xff\x51\x03\x06\x1a\x80" + b"\x87\x3f\xff\x58\x04\x03\x02\x24\x08"))
+        code, rep = self.run_m("no-edit", src2(), bad, intent)
+        self.assertFail(code, rep, "VM", "V7")
+        # non-minimal re-encoded delta (80 83 60 for 480 before the moved event)
+        bad2 = src2(cond2(mid=b"\x80\x83\x60\xff\x51\x03\x06\x1a\x80" + b"\x87\x40\xff\x58\x04\x03\x02\x24\x08"))
+        code, rep = self.run_m("no-edit", src2(), bad2, intent)
+        self.assertFail(code, rep, "VM")
+        # chunk length field inconsistent → output unreadable as SMF
+        good = src2(cond2(mid=good_mid))
+        broken = bytearray(good)
+        broken[14 + 7] += 1
+        code, rep = self.run_m("no-edit", src2(), bytes(broken), intent)
+        self.assertEqual(rep["verdict"], "fail")
+        # intent mismatch: output moved but the intent says delete
+        code, rep = self.run_m("no-edit", src2(), good, [{"op": "deleteMeta", "track": 0, "order": 4, "tick": 1920}])
+        self.assertFail(code, rep, "VM")
+        # unintended extra event (a second tempo) besides the intended move
+        extra = src2(cond2(mid=good_mid + b"\x00\xff\x51\x03\x07\xa1\x20"[0:0] + b"", tail=b"\x87\x40\xff\x51\x03\x07\xa1\x20\x00\xff\x2f\x00"))
+        code, rep = self.run_m("no-edit", src2(), extra, intent)
+        self.assertFail(code, rep, "VM")
+        # the original returned unchanged with an (empty) intent passes; with a stale intent it fails
+        code, rep = self.run_m("no-edit", src2(), src2(), [])
+        self.assertPass(code, rep)
+        code, rep = self.run_m("no-edit", src2(), src2(), intent)
+        self.assertFail(code, rep, "VM", "V7")
+
+    def test_intent_validation_is_usage_error(self):
+        for bad in ([{"op": "setTempo", "track": 0, "order": 3, "tick": 480, "usPerQuarter": 1}],     # text, not tempo
+                    [{"op": "moveMeta", "track": 0, "order": 2, "tick": 0, "toTick": 10}],            # key sig cannot move
+                    [{"op": "setTempo", "track": 0, "order": 0, "tick": 5, "usPerQuarter": 1}],       # wrong original tick
+                    [{"op": "addTempo", "toTick": 99999, "usPerQuarter": 500000}],                    # after EOT
+                    [{"op": "setKeySig", "track": 0, "order": 2, "tick": 0, "sharpsFlats": 8}]):      # out of range
+            code, rep = self.run_m("no-edit", src2(), src2(), bad)
+            self.assertEqual((code, rep["verdict"]), (2, "error"), json.dumps(bad))
+
+    def test_add_mode_with_meta_edit_and_melody(self):
+        src = src2()
+        out_src = src2(cond2(t0=b"\x09\x27\xc0"))
+        out = with_ntrks(out_src, 3) + chunk(b"MTrk", added_body() + EOT)
+        code, rep = self.run_m("add", src, out, [{"op": "setTempo", "track": 0, "order": 0, "tick": 0, "usPerQuarter": 600000}],
+                               exp=expect(tracks=[track_spec()]))
+        self.assertPass(code, rep)
+        self.assertEqual([c["id"] for c in rep["checks"]], ["V1", "V2", "V3", "V4", "V5", "V6", "V7", "VM"])
+        self.assertTrue(all(c["required"] for c in rep["checks"] if c["id"] in ("V2", "V3", "V7", "VM")))

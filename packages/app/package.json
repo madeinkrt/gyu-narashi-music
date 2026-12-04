@@ -1,0 +1,18 @@
+{
+  "name": "@midi-tool/app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "S0-2 production app: piano-roll key editor + step input, Web Audio playback, IndexedDB save, bundle export. Uses @midi-tool/core (packages/core) unchanged.",
+  "type": "module",
+  "engines": { "node": ">=26.14.0" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:core": "tsc -p tsconfig.core.json --noEmit",
+    "build": "node scripts/build.ts",
+    "test": "node --test test/"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

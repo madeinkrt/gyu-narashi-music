@@ -1,0 +1,29 @@
+# midi-tool: repository boundary
+# Work/verification records live outside the repository.
+work/
+# Desk-side plans and supplied materials (includes the creator's S-1 MIDI). Not part of the source repository.
+plan/
+
+# Build outputs and dependency caches
+node_modules/
+packages/app/dist/
+packages/app/dist-*/
+packages/app/build/
+
+# Logs, temporary browser profiles, local files
+*.log
+tmp/
+chrome-profile-*/
+__pycache__/
+*.pyc
+
+# Secrets and device/editor-specific settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

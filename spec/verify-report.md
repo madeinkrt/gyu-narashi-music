@@ -1,4 +1,4 @@
-# 独立検証の入出力：期待値ファイル・検証報告・終了コード（S0-1 版 1.0）
+# 独立検証の入出力：期待値ファイル・検証報告・終了コード（S0-1 版 1.0、2026-12-04 に 1.1：メタ編集の例外検査を追加）
 
 根拠：設計 §3.6（検査結果の形式）、§9.5（V1〜V7）、§4.4、§4.6、本指示書 §3.3。
 独立検証器は `spec/input-classification.md`・`spec/managed-track.md`・本書・SMF 仕様・入力バイト・期待値ファイルだけを根拠に判定する。核（`packages/core`）のコード・出力した JSON・自己検証結果を読まない。
@@ -10,6 +10,7 @@ python -I -B tools/verify/verify_smf.py --mode {add|no-edit|reject}
     --source <原本.mid> --expect <期待値.json> --output <出力.mid のパス>
     --report <報告.json> [--report-md <報告.md>]
     [--export-revision N] [--persisted-revision N] [--output-name NAME]
+    [--meta-edits <編集の意図.json>]
 ```
 
 - `--mode add`：原本に管理トラックを追加した出力の検証。
@@ -17,6 +18,7 @@ python -I -B tools/verify/verify_smf.py --mode {add|no-edit|reject}
 - `--mode reject`：拒否の検証。`--output` は「出力があれば置かれたはずのパス」。そのファイルが**存在しないこと**を確かめる。
 - 報告ファイルが既に存在すれば上書きせずに実行不能（終了コード 2）。
 - 改訂番号が渡されなければ `null` とし、理由を `revisionNote` に書く（値を作らない）。
+- `--meta-edits`（1.1）：原本のテンポ・拍子・調号を編集した出力の検証（§6）。`add`・`no-edit` で使える（`reject` とは併用できない）。
 
 ## 2. 期待値ファイル（`*.expect.json`）
 
@@ -73,7 +75,7 @@ python -I -B tools/verify/verify_smf.py --mode {add|no-edit|reject}
 設計 §3.6 の形を保ち、追跡に要る項目を足す。
 
 ```jsonc
-{ "kind": "verify-report", "toolVersion": "verify_smf 1.0.0", "at": "2026-12-03T18:00:00+09:00",
+{ "kind": "verify-report", "toolVersion": "verify_smf 1.1.0", "at": "2026-12-03T18:00:00+09:00",
   "mode": "add",
   "source": { "name": "acc.mid", "sha256": "…", "size": 281, "inputClass": "accept",
               "reasons": [], "trailingHex": "" },
@@ -102,3 +104,31 @@ python -I -B tools/verify/verify_smf.py --mode {add|no-edit|reject}
 | 2 | 実行不能（引数不正、ファイル不在、報告の上書き拒否、内部例外）。合格ではない |
 
 呼び出し側はパイプで終了コードを失わないこと。
+
+## 6. メタ編集の例外付き検査（1.1、2026-12-04、＝K-2）
+
+原本のテンポ・拍子・調号を編集した出力は、原本そのものと比べると V2・V3・V7 が fail になる（実測で確認）。この差を一律に許したり V2・V3・V7 を skip・na・pass にしたりせず、**明示的な編集の意図**に基づいて許された差だけを独立に検査する。メタ編集の無い出力（未編集・ノートだけの編集）には従来の V1〜V7 をそのまま適用する（`--meta-edits` を渡さない）。
+
+### 6.1 編集の意図（`--meta-edits`）
+
+```jsonc
+{ "kind": "meta-edit-intent", "version": 1, "edits": [
+  { "op": "setTempo",   "track": 0, "order": 1, "tick": 0, "usPerQuarter": 600000 },          // 原本のイベント：MTrk の通し番号・トラック内の順序・原本の tick
+  { "op": "setTimeSig", "track": 0, "order": 2, "tick": 0, "numerator": 3, "denominator": 4 },
+  { "op": "setKeySig",  "track": 0, "order": 3, "tick": 0, "sharpsFlats": -3 },
+  { "op": "moveMeta",   "track": 0, "order": 6, "tick": 1920, "toTick": 960 },
+  { "op": "deleteMeta", "track": 0, "order": 7, "tick": 1920 },
+  { "op": "addTempo",   "toTick": 2880, "usPerQuarter": 300000 },
+  { "op": "addTimeSig", "toTick": 2880, "numerator": 5, "denominator": 8 } ] }
+```
+
+- 原本に対する最終的な編集（履歴ではない）。同じイベントに値の変更と移動を両方書ける。意図は検証する側（試験の手順を知る者）が書く。**出力や核の処理結果から意図を作らない**。
+- 意図が原本に合わない（対象が編集可能なテンポ・拍子・調号イベントでない、原本の tick が違う、同 tick 同種の重複がある、調号の移動・削除、値域外、終端より後ろ・ランニングステータスの直前への配置）は実行不能（終了コード 2）。
+
+### 6.2 判定
+
+1. 検証器は**原本のバイト列と意図から、自前の読み手・組み立てで参照列（編集後の原本）を作る**（`core-io-contract.md` §2.2 の規則：値の置き換え、補助値・`mi` の保持、置き場所、デルタの生バイト保持と変わったデルタの最小 VLQ、追加する拍子の補助値）。核のコード・出力を期待値にしない。
+2. V1〜V7 は、この参照列を「原本」として従来の定義どおりに判定する（V2・V3・V7 も個別に pass／fail を出す。na にしない）。
+3. 追加の検査 **VM**（必須）：出力の原本部分を**元の原本**と直接比べ、差が意図の範囲だけであることを確かめる：ヘッダ（トラック数欄を除く）同一、編集対象でないチャンク（非 MTrk を含む）はバイト同一、編集対象の MTrk は対象外のイベントが同じ tick・同じ生バイトで同じ順、値の変更だけのチャンクは位置・デルタ・長さも同一、値の変わらないデルタは生バイトのまま、変わったデルタ・移動・追加の前のデルタは最小表現、移動・追加は意図の tick・本体で1回だけ、削除したものは無い、意図に無いイベントは無い、終端は最後で tick が原本と同じ。
+4. 報告の `metaEdit`：意図のファイル名・SHA-256・件数（値の変更・移動・削除・追加）、参照列の SHA-256・大きさ、編集対象チャンク、構造の編集のあるトラック、**従来条件（元の原本に対する V2・V3・V7）の結果**（`traditional`。編集があれば fail になるのが正しい。判定には使わない）。
+5. `verdict` は従来どおり：必須（モードごとの必須＋VM）が全部 pass で、どれも fail でないときだけ pass。na を pass に数えない。

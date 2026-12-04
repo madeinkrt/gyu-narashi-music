@@ -128,12 +128,15 @@ test('値域の端は受理、範囲外・非整数・重なりは拒否（束�
   assert.equal(ov2.results[0].issues?.[0].code, 'E-OVERLAP');
 });
 
-test('原本トラックへの操作・未実装操作・基準改訂の不一致・保全のみへの追加は拒否', () => {
+// 旧「未実装操作（delete・modify）は E-NOT-IMPLEMENTED」の期待を、実装後の拒否条件（存在しないノート・原本・未知の操作）に置き換えた。
+// modify・delete・取り消し／やり直しの正常動作と拒否条件の網羅は test/edit.test.ts。
+test('原本トラックへの操作・存在しないノートへの変更削除・未知の操作・基準改訂の不一致・保全のみへの追加は拒否', () => {
   const r = withTrack();
   const p = r.project;
   assert.equal(applyOperations(p, [add('a', 'source:1', 0, 1, 60, 64)], p.revision).results[0].issues?.[0].code, 'E-PROTECTED');
-  assert.equal(applyOperations(p, [{ opId: 'd', op: 'delete', target: 'n1' }], p.revision).results[0].issues?.[0].code, 'E-NOT-IMPLEMENTED');
-  assert.equal(applyOperations(p, [{ opId: 'm', op: 'modify', target: 'n1', set: { dur: 1 } }], p.revision).results[0].issues?.[0].code, 'E-NOT-IMPLEMENTED');
+  assert.equal(applyOperations(p, [{ opId: 'd', op: 'delete', target: 'n1' }], p.revision).results[0].issues?.[0].code, 'E-TARGET-NOT-FOUND');
+  assert.equal(applyOperations(p, [{ opId: 'm', op: 'modify', target: 'n1', set: { dur: 1 } }], p.revision).results[0].issues?.[0].code, 'E-TARGET-NOT-FOUND');
+  assert.equal(applyOperations(p, [{ opId: 'x', op: 'restore', trackId: 't1', note: { id: 'n1', tick: 0, dur: 1, pitch: 60, vel: 64 } }], p.revision).results[0].issues?.[0].code, 'E-OP-UNKNOWN');
   const stale = applyOperations(p, [add('a', 't1', 0, 1, 60, 64)], p.revision - 1);
   assert.equal(stale.ok, false);
   assert.equal(stale.results[0].issues?.[0].code, 'E-BASE-REVISION');
@@ -211,7 +214,7 @@ test('束：正常往復、ID の復元、整数 tick、ハッシュ', () => {
   const f = bundleOf(p);
   const j = jsonOf(f);
   assert.equal(j.format, 'midi-design-project');
-  assert.equal(j.formatVersion, '0.1.0');
+  assert.equal(j.formatVersion, '0.2.0'); // （K-1・B-1）：0.1.0 → 0.2.0（小番号を上げる）。旧期待値 0.1.0 を決定により更新
   assert.equal(j.project.revision, 2);
   assert.equal(j.midi.sha256, sha256Hex(f[FILE_SONG]));
   assert.equal(j.source.sha256, sha256Hex(SMF));

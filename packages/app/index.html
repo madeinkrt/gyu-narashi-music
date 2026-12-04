@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>MIDI ツール S0</title>
+<!--MANIFEST-->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="swUpdate" class="swupdate" role="status" hidden></div>
+  <!-- ホーム：プロジェクト一覧・読み込み -->
+  <section id="home" class="screen">
+    <header class="bar"><h1>MIDI ツール <small>S0-2</small></h1></header>
+    <div class="home-body">
+      <p class="note">伴奏の MIDI（Type 1）を読み込み、メロディを打ち込みます。データはこの端末のブラウザ内に保存されます。端末内の保存だけに頼らず、「束を持ち出す」で控えを残してください。</p>
+      <div class="row">
+        <label class="btn primary" id="btnPickMidi">MIDI を読み込む<input type="file" id="fileMidi" accept=".mid,.midi,audio/midi,audio/x-midi" hidden></label>
+        <label class="btn" id="btnPickBundle">束（.zip）を取り込む<input type="file" id="fileBundle" accept=".zip,application/zip" hidden></label>
+      </div>
+      <div id="homeMsg" class="msg" role="status"></div>
+      <h2>この端末のプロジェクト</h2>
+      <ul id="projList" class="plist"></ul>
+      <p class="note small" id="envNote"></p>
+    </div>
+  </section>
+
+  <!-- エディタ -->
+  <section id="editor" class="screen" hidden>
+    <header class="bar top">
+      <button id="btnMenu" class="icon" aria-label="メニュー">≡</button>
+      <div class="title"><span id="projTitle"></span></div>
+      <button id="saveBadge" class="badge" aria-label="保存状態"></button>
+      <button id="btnUndo" class="icon" aria-label="取り消し">↶</button>
+      <button id="btnRedo" class="icon" aria-label="やり直し">↷</button>
+      <button id="btnExport" class="btn small primary">書き出し</button>
+    </header>
+    <div id="banner" class="banner" hidden></div>
+    <div class="inforow"><div id="infoRow" class="info"></div><button id="btnTempo" class="btn small" aria-label="テンポ・拍子を編集">テンポ・拍子</button></div>
+    <!-- 状態行（常時）：入力方式・タブ・編集対象（S0-P #status） -->
+    <div id="statusLine" class="status" role="status"></div>
+    <div id="main">
+      <div id="left">
+        <div id="rollArea">
+          <canvas id="ruler" height="24"></canvas>
+          <canvas id="roll"></canvas>
+          <div id="bubble" class="bubble" hidden></div>
+        </div>
+        <div id="readout" class="readout" aria-live="polite"></div>
+        <div id="rejectMsg" class="reject" role="alert"></div>
+        <div id="notice" class="notice" role="status"></div>
+      </div>
+      <div id="ctrl">
+        <div class="transport">
+          <button id="btnPlay" class="btn play" aria-label="再生">▶ 再生</button>
+          <button id="btnStop" class="btn play" aria-label="停止">■ 停止</button>
+          <button id="btnPanic" class="btn small">全音停止</button>
+          <button id="btnFit" class="btn small">全体</button>
+          <button id="btnZoom1" class="btn small">1小節</button>
+          <button id="btnLoop" class="tog on" aria-pressed="true">ループ</button>
+        </div>
+        <div class="transport">
+          <span class="lbl">ミュート</span>
+          <button id="btnMuteSrc" class="tog on" aria-pressed="true">伴奏♪</button>
+          <button id="btnMuteMel" class="tog on" aria-pressed="true">メロ♪</button>
+          <span class="seg" id="scaleSeg" role="group" aria-label="スケール支援">
+            <button data-mode="off">なし</button><button data-mode="highlight">光</button><button data-mode="snap">吸着</button>
+          </span>
+          <button id="btnGuide" class="icon small" aria-label="スケールガイド">?</button>
+        </div>
+        <div id="trackSetup" class="panel" hidden></div>
+        <div id="editPanels">
+          <!-- 入力方式の3択（S0-P #mConfirm/#mImmediate/#mDirect）。両タブで常に表示 -->
+          <div class="row moderow">
+            <span class="lbl">入力方式</span>
+            <span class="seg" id="modeSeg" role="group" aria-label="入力方式">
+              <button data-mode="confirm" aria-pressed="false">確定方式</button><button data-mode="immediate" aria-pressed="false">即置き</button><button data-mode="direct" aria-pressed="false">ロール直接タップ</button>
+            </span>
+          </div>
+          <div class="tabs" role="tablist">
+            <button id="tabInput" role="tab" aria-selected="true">［入力］<small>音を置く</small></button>
+            <button id="tabFix" role="tab" aria-selected="false">［修正］<small>選んで直す</small></button>
+          </div>
+          <div id="firstGuide" class="guide" hidden>
+            <b>はじめに：</b>［入力］で入力方式（確定方式・即置き・ロール直接タップ）を選んで音を置き、［修正］で置いた音を選んで音高・位置・長さを直します（ノートをタップしても選べます）。
+            <button id="btnGuideClose" class="icon small" aria-label="案内を閉じる">✕</button>
+          </div>
+          <div id="panelInput" class="panel">
+            <div class="row lens"><span class="lbl">長さ</span><span id="lenRow" class="lens"></span></div>
+            <div class="row">
+              <button id="btnCurL" class="btn small" aria-label="カーソルを前へ">◀</button><button id="btnCurR" class="btn small" aria-label="カーソルを後へ">▶</button>
+              <button id="btnRest" class="btn small">休符</button>
+              <button id="btnBack" class="btn small" aria-label="直前に置いた音を消す">⌫</button>
+              <button id="btnExtend" class="btn small">＋伸ばす</button>
+              <button id="btnPlace" class="btn primary">［置く］</button>
+            </div>
+            <div class="row">
+              <button id="btnOctD" class="btn small">◀oct</button><span id="octLbl" class="lbl mono"></span><button id="btnOctU" class="btn small">oct▶</button>
+              <span class="lbl small" id="kbdNote"></span>
+            </div>
+            <div id="keys" class="kbd"></div>
+          </div>
+          <div id="panelFix" class="panel" hidden>
+            <div class="row">
+              <button id="btnPrevN" class="btn small">◀前の音</button>
+              <button id="btnNextN" class="btn small">次の音▶</button>
+              <button id="btnDelete" class="btn small danger">削除</button>
+              <button id="btnDeleteAll" class="btn small danger" aria-label="編集対象トラックの全ノートを削除（確認あり）">全ノート削除…</button>
+            </div>
+            <div class="row">
+              <span class="lbl">音高</span><button id="btnPDn" class="btn small rep">▼</button><button id="btnPUp" class="btn small rep">▲</button>
+              <button id="btnChrom" class="tog small" aria-pressed="false" title="吸着中でも半音で動かす">半音</button>
+              <span class="lbl">位置</span><button id="btnTL" class="btn small rep">◀</button><button id="btnTR" class="btn small rep">▶</button>
+            </div>
+            <div class="row">
+              <span class="lbl">長さ</span><button id="btnDM" class="btn small rep">−</button><button id="btnDP" class="btn small rep">＋</button>
+              <span class="lbl">刻み</span>
+              <span class="seg" id="stepSeg"><button data-step="grid">グリッド</button><button data-step="fine">細かく(1tick)</button></span>
+            </div>
+            <div class="row">
+              <span class="lbl">強さ</span><button id="btnVM" class="btn small" aria-label="強さ（ベロシティ）を下げる">−</button><input id="velIn" class="vel" type="number" inputmode="numeric" min="1" max="127" step="1" aria-label="選択ノートの強さ（ベロシティ 1〜127）"><button id="btnVP" class="btn small" aria-label="強さ（ベロシティ）を上げる">＋</button>
+            </div>
+          </div>
+          <div class="row snaprow">
+            <span class="lbl small">グリッド（位置・長さ共通）</span><select id="snapGrid" aria-label="グリッド（位置と長さのスナップに共通）"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="modal" class="modal" hidden><div class="sheet"><div id="modalBody"></div><div class="row end" id="modalBtns"></div></div></div>
+  <div id="menu" class="modal" hidden><div class="sheet menu">
+    <button data-act="home">プロジェクト一覧へ</button>
+    <button data-act="bundle">束を持ち出す（.zip）</button>
+    <button data-act="events">再生で解釈していないイベント</button>
+    <button data-act="guide">スケールガイド</button>
+    <button data-act="tracks">トラックとチャンネル</button>
+    <button data-act="log">操作記録を書き出す（.json）</button>
+    <button data-act="panic">全音停止</button>
+    <button data-act="close">閉じる</button>
+  </div></div>
+</div>
+<script type="module" src="js/app/src/main.js"></script>
+</body>
+</html>

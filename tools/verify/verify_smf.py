@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""verify_smf -- independent SMF verifier (S0-1).
+"""verify_smf -- independent SMF verifier (S0-1; meta-edit exception added later).
 
 Grounds: spec/verify-report.md, spec/input-classification.md,
 spec/managed-track.md and the SMF 1.0 standard only.
@@ -18,7 +18,7 @@ import sys
 import traceback
 from collections import Counter
 
-TOOL_VERSION = "verify_smf 1.0.0"
+TOOL_VERSION = "verify_smf 1.1.0"
 JST = datetime.timezone(datetime.timedelta(hours=9))
 VLQ_MAX = 0x0FFFFFFF
 SHARE_MESSAGE = "既存部分のイベントは同一。再生結果は追加トラックの影響を受け得る"
@@ -853,6 +853,325 @@ def required_checks(c):
 
 
 # ---------------------------------------------------------------------------
+# Meta-event edit exception (K-2; spec/verify-report.md §6)
+#
+# Only when an explicit edit intent (--meta-edits) is given. The intent lists, relative to the
+# ORIGINAL source, what the user asked for: value changes of tempo (FF 51 03), time signature
+# (FF 58 04: numerator/denominator only, cc bb kept) and key signature (FF 59 02: sf only, mi kept),
+# and add / delete / move of tempo and time-signature events. The verifier builds its own
+# reference "edited original" from the original bytes and the intent (it never takes the output
+# or anything produced by packages/core as the expectation), then runs V1..V7 against that
+# reference, and adds check VM which independently confirms that the output's source part differs
+# from the original ONLY as the intent allows. The traditional V2/V3/V7 against the untouched
+# original are also reported (they are expected to fail where edits exist).
+# ---------------------------------------------------------------------------
+
+META_LEN = {0x51: 3, 0x58: 4, 0x59: 2}
+META_CANON = {0x51: b"\xff\x51\x03", 0x58: b"\xff\x58\x04", 0x59: b"\xff\x59\x02"}
+TS_DENOMS = (1, 2, 4, 8, 16, 32, 64)
+TS_AUX_DEFAULT = (24, 8)
+ADD_TRACK = 0          # added events go to the first MTrk (tempo-map convention for format 1)
+INTENT_OPS = ("setTempo", "setTimeSig", "setKeySig", "moveMeta", "deleteMeta", "addTempo", "addTimeSig")
+
+
+def event_spans(data, events):
+    """Raw (deltaBytes, bodyBytes) for each parsed event of an MTrk data block."""
+    out = []
+    for i, ev in enumerate(events):
+        end = events[i + 1]["offset"] if i + 1 < len(events) else len(data)
+        raw = bytes(data[ev["offset"]:end])
+        out.append((raw[:ev["deltaLen"]], raw[ev["deltaLen"]:]))
+    return out
+
+
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def load_intent(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError) as e:
+        raise UsageError("meta-edit intent unreadable: %s" % e)
+    if not isinstance(doc, dict) or doc.get("kind") != "meta-edit-intent" or doc.get("version") != 1 \
+            or not isinstance(doc.get("edits"), list):
+        raise UsageError("meta-edit intent: kind=meta-edit-intent, version=1, edits=[...] required")
+    for i, e in enumerate(doc["edits"]):
+        if not isinstance(e, dict) or e.get("op") not in INTENT_OPS:
+            raise UsageError("meta-edit intent: edits[%d].op must be one of %s" % (i, ",".join(INTENT_OPS)))
+    return doc["edits"]
+
+
+def _orig_target(src_cls, e, i):
+    """Locate the original event (track index = MTrk ordinal, order = event index) named by an intent entry."""
+    if not (_int(e.get("track")) and _int(e.get("order")) and _int(e.get("tick"))):
+        raise UsageError("meta-edit intent: edits[%d] needs integer track, order, tick (original position)" % i)
+    mtrks = [ch for ch in src_cls["chunks"] if ch["isMTrk"]]
+    if not (0 <= e["track"] < len(mtrks)):
+        raise UsageError("meta-edit intent: edits[%d] track %d not in source" % (i, e["track"]))
+    ch = mtrks[e["track"]]
+    evs = ch["parse"]["events"]
+    if not ch["parse"]["complete"] or not (0 <= e["order"] < len(evs)):
+        raise UsageError("meta-edit intent: edits[%d] event %d.%d not in source" % (i, e["track"], e["order"]))
+    ev = evs[e["order"]]
+    if ev["tick"] != e["tick"]:
+        raise UsageError("meta-edit intent: edits[%d] tick %d != source tick %d" % (i, e["tick"], ev["tick"]))
+    return ch, ev
+
+
+def _twin(src_cls, ch, ev):
+    for c2 in src_cls["chunks"]:
+        if not c2["isMTrk"]:
+            continue
+        for j, x in enumerate(c2["parse"]["events"]):
+            if x["kind"] == "meta" and x["metaType"] == ev["metaType"] and x["tick"] == ev["tick"] \
+                    and not (c2["index"] == ch["index"] and x is ev):
+                return True
+    return False
+
+
+def build_reference(src, src_cls, intent):
+    """Build the reference edited original from the original bytes and the intent (independent of the core).
+
+    Returns (bytes, info). Raises UsageError if the intent does not fit the original (e.g. the named
+    event is not an editable tempo/time-signature/key-signature event, or values are out of range).
+    """
+    if src_cls["inputClass"] != "accept":
+        raise UsageError("meta-edit intent: source must be accept (got %s)" % src_cls["inputClass"])
+    mtrks = [ch for ch in src_cls["chunks"] if ch["isMTrk"]]
+    per = {}      # (track, order) -> {"data": bytes|None, "tick": int|None, "deleted": bool}
+    adds = []     # (tick, metaType, data or None for timesig aux to fill)
+    for i, e in enumerate(intent):
+        op = e["op"]
+        if op in ("addTempo", "addTimeSig"):
+            if not (_int(e.get("toTick")) and e["toTick"] >= 0):
+                raise UsageError("meta-edit intent: edits[%d] toTick must be a non-negative integer" % i)
+            if op == "addTempo":
+                us = e.get("usPerQuarter")
+                if not (_int(us) and 1 <= us <= 0xFFFFFF):
+                    raise UsageError("meta-edit intent: edits[%d] usPerQuarter out of range" % i)
+                adds.append([e["toTick"], 0x51, us.to_bytes(3, "big")])
+            else:
+                n, d = e.get("numerator"), e.get("denominator")
+                if not (_int(n) and 1 <= n <= 255 and d in TS_DENOMS):
+                    raise UsageError("meta-edit intent: edits[%d] time signature out of range" % i)
+                adds.append([e["toTick"], 0x58, (n, d.bit_length() - 1)])
+            continue
+        ch, ev = _orig_target(src_cls, e, i)
+        mt = ev["metaType"] if ev["kind"] == "meta" else None
+        want = {"setTempo": 0x51, "setTimeSig": 0x58, "setKeySig": 0x59}.get(op)
+        if mt not in META_LEN or len(ev["data"]) != META_LEN[mt] or (want is not None and mt != want):
+            raise UsageError("meta-edit intent: edits[%d] target is not an editable %s event" % (i, op))
+        if op in ("moveMeta", "deleteMeta") and mt == 0x59:
+            raise UsageError("meta-edit intent: edits[%d] key signatures can only change value" % i)
+        if _twin(src_cls, ch, ev):
+            raise UsageError("meta-edit intent: edits[%d] target has a same-tick twin (not editable)" % i)
+        st = per.setdefault((e["track"], e["order"]), {"data": None, "tick": None, "deleted": False, "ev": ev, "ch": ch})
+        cur = st["data"] if st["data"] is not None else bytes(ev["data"])
+        if op == "setTempo":
+            us = e.get("usPerQuarter")
+            orig = int.from_bytes(ev["data"], "big")
+            if not (_int(us) and (us == orig or 1 <= us <= 0xFFFFFF)):
+                raise UsageError("meta-edit intent: edits[%d] usPerQuarter out of range" % i)
+            st["data"] = us.to_bytes(3, "big")
+        elif op == "setTimeSig":
+            n, d = e.get("numerator"), e.get("denominator")
+            same_as_orig = _int(n) and _int(d) and d > 0 and (d & (d - 1)) == 0 and n == ev["data"][0] and d.bit_length() - 1 == ev["data"][1]
+            if not same_as_orig and not (_int(n) and 1 <= n <= 255 and d in TS_DENOMS):
+                raise UsageError("meta-edit intent: edits[%d] time signature out of range" % i)
+            st["data"] = bytes([n, d.bit_length() - 1, cur[2], cur[3]])
+        elif op == "setKeySig":
+            sf = e.get("sharpsFlats")
+            osf = ev["data"][0] - 256 if ev["data"][0] >= 128 else ev["data"][0]
+            if not (_int(sf) and (sf == osf or -7 <= sf <= 7)):
+                raise UsageError("meta-edit intent: edits[%d] sharpsFlats out of range" % i)
+            st["data"] = bytes([sf & 0xFF, cur[1]])
+        elif op == "moveMeta":
+            if not (_int(e.get("toTick")) and e["toTick"] >= 0):
+                raise UsageError("meta-edit intent: edits[%d] toTick must be a non-negative integer" % i)
+            st["tick"] = e["toTick"]
+        else:
+            st["deleted"] = True
+    # time-signature aux bytes for added events: the time signature in effect at that tick in the
+    # edited state (latest tick <= t, then track, then order); default 24, 8 (spec/core-io-contract §2.2)
+    eff = []
+    for ti, ch in enumerate(mtrks):
+        for oi, ev in enumerate(ch["parse"]["events"]):
+            if ev["kind"] == "meta" and ev["metaType"] == 0x58 and len(ev["data"]) == 4:
+                st = per.get((ti, oi))
+                if st and st["deleted"]:
+                    continue
+                tk = st["tick"] if st and st["tick"] is not None else ev["tick"]
+                dd = st["data"] if st and st["data"] is not None else bytes(ev["data"])
+                eff.append((tk, ti, oi, dd))
+    for a in adds:
+        if a[1] == 0x58:
+            n, dp = a[2]
+            prev = [x for x in eff if x[0] <= a[0]]
+            cc, bb = (max(prev, key=lambda x: (x[0], x[1], x[2]))[3][2:4] if prev else TS_AUX_DEFAULT)
+            a[2] = bytes([n, dp, cc, bb])
+    # rebuild each affected MTrk
+    struct_tracks = {t for (t, _o), st in per.items() if st["deleted"] or st["tick"] is not None}
+    if adds:
+        struct_tracks.add(ADD_TRACK)
+    value_tracks = {t for (t, _o) in per.keys()}
+    out = bytearray(src[:8 + src_cls["header"]["hlen"]])
+    rebuilt = {}
+    for chx in src_cls["chunks"]:
+        raw = bytes(src[chx["offset"]:chx["offset"] + 8 + chx["length"]])
+        if not chx["isMTrk"]:
+            out += raw
+            continue
+        ti = mtrks.index(chx)
+        if ti not in value_tracks and ti not in struct_tracks:
+            out += raw
+            continue
+        data = raw[8:]
+        evs = chx["parse"]["events"]
+        spans = event_spans(data, evs)
+        fixed, floating = [], []
+        for oi, ev in enumerate(evs):
+            st = per.get((ti, oi))
+            dl, body = spans[oi]
+            if st and st["deleted"]:
+                continue
+            if st and st["data"] is not None:
+                body = body[:len(body) - len(ev["data"])] + st["data"]
+            if st and st["tick"] is not None and st["tick"] != ev["tick"]:
+                floating.append({"tick": st["tick"], "mt": ev["metaType"], "body": body, "ev": None, "dl": None})
+            else:
+                fixed.append({"tick": ev["tick"], "body": body, "ev": ev, "dl": dl})
+        if ti == ADD_TRACK:
+            for tk, mt, dd in adds:
+                floating.append({"tick": tk, "mt": mt, "body": META_CANON[mt] + dd, "ev": None, "dl": None})
+        floating.sort(key=lambda x: (x["tick"], x["mt"], x["body"]))
+        eot = fixed[-1]
+        if not (eot["ev"]["kind"] == "meta" and eot["ev"]["metaType"] == 0x2F):
+            raise UsageError("meta-edit intent: track %d has no end-of-track" % ti)
+        seq, fi = [], 0
+        for f in fixed:
+            while fi < len(floating) and (floating[fi]["tick"] < f["tick"] or f is eot):
+                if floating[fi]["tick"] > eot["tick"]:
+                    raise UsageError("meta-edit intent: an event would be placed after the end of track %d" % ti)
+                seq.append(floating[fi])
+                fi += 1
+            seq.append(f)
+        body = bytearray()
+        prev = 0
+        for k, x in enumerate(seq):
+            if x["ev"] is None and k + 1 < len(seq) and seq[k + 1]["ev"] is not None and seq[k + 1]["ev"].get("running"):
+                raise UsageError("meta-edit intent: an event would be placed before a running-status event in track %d" % ti)
+            delta = x["tick"] - prev
+            if x["ev"] is not None and x["ev"]["delta"] == delta:
+                body += x["dl"]
+            else:
+                body += encode_vlq(delta)
+            body += x["body"]
+            prev = x["tick"]
+        out += b"MTrk" + len(body).to_bytes(4, "big") + bytes(body)
+        rebuilt[chx["index"]] = {"track": ti, "structural": ti in struct_tracks}
+    if src_cls["trailingOffset"] is not None:
+        out += bytes(src[src_cls["trailingOffset"]:])
+    info = {"editedChunks": sorted(rebuilt), "structuralTracks": sorted(struct_tracks),
+            "valueEdits": sum(1 for st in per.values() if st["data"] is not None and not st["deleted"]),
+            "moves": sum(1 for st in per.values() if st["tick"] is not None and not st["deleted"]),
+            "deletes": sum(1 for st in per.values() if st["deleted"]), "adds": len(adds),
+            "per": per, "adds_list": adds}
+    return bytes(out), info
+
+
+def check_vm(c):
+    """VM: the output's source part differs from the ORIGINAL only as the intent allows (independent of V1..V7)."""
+    if c.out is None:
+        return mk_check("VM", "fail", "出力が存在しない", errors=["output file does not exist"])
+    errs, rows = [], []
+    o_by = {ch["index"]: ch for ch in c.out_cls["chunks"]}
+    hl = c.orig_cls["header"]["hlen"]
+    for i in range(8 + hl):
+        if i in (10, 11):
+            continue
+        if i >= len(c.out) or c.out[i] != c.orig[i]:
+            errs.append("header byte %d differs from the original" % i)
+            break
+    mtrks = [ch for ch in c.orig_cls["chunks"] if ch["isMTrk"]]
+    for ch in c.orig_cls["chunks"]:
+        oc = o_by.get(ch["index"])
+        sb = chunk_bytes(c.orig, ch)
+        if oc is None or oc["id"] != ch["id"]:
+            errs.append("chunk %d: missing or different id in output" % ch["index"])
+            continue
+        ob = chunk_bytes(c.out, oc)
+        edited = ch["index"] in c.meta_info["editedChunks"]
+        if not edited:
+            if ob != sb:
+                errs.append("chunk %d (%s): not an edit target but differs from the original" % (ch["index"], ch["id"]))
+            rows.append({"index": ch["index"], "edited": False, "match": ob == sb})
+            continue
+        ti = mtrks.index(ch)
+        structural = ti in c.meta_info["structuralTracks"]
+        if not oc["parse"]["complete"]:
+            errs.append("chunk %d: output MTrk unparsable" % ch["index"])
+            continue
+        se, oe = ch["parse"]["events"], oc["parse"]["events"]
+        sspan, ospan = event_spans(sb[8:], se), event_spans(ob[8:], oe)
+        per = {o: st for (t, o), st in c.meta_info["per"].items() if t == ti}
+        # expected non-target events (tick, raw body) in original order; targets: value-changed stay in place
+        fixed, floating = [], []
+        for oi, ev in enumerate(se):
+            st = per.get(oi)
+            body = sspan[oi][1]
+            if st and st["deleted"]:
+                continue
+            if st and st["data"] is not None:
+                body = body[:len(body) - len(ev["data"])] + st["data"]
+            if st and st["tick"] is not None and st["tick"] != ev["tick"]:
+                floating.append([st["tick"], body, False])
+            else:
+                fixed.append((ev["tick"], body, oi))
+        if ti == ADD_TRACK:
+            for tk, mt, dd in c.meta_info["adds_list"]:
+                floating.append([tk, META_CANON[mt] + dd, False])
+        fi, unexpected = 0, []
+        for k, ev in enumerate(oe):
+            body = ospan[k][1]
+            if fi < len(fixed) and fixed[fi][0] == ev["tick"] and fixed[fi][1] == body:
+                sev = se[fixed[fi][2]]
+                if not structural and (ev["offset"] != sev["offset"] or ospan[k][0] != sspan[fixed[fi][2]][0]):
+                    errs.append("chunk %d: event %d position/delta changed in a value-only edit" % (ch["index"], fixed[fi][2]))
+                if ev["delta"] == sev["delta"] and ospan[k][0] != sspan[fixed[fi][2]][0]:
+                    errs.append("chunk %d: event %d delta re-encoded although its value did not change" % (ch["index"], fixed[fi][2]))
+                if ev["delta"] != sev["delta"] and not ev["deltaMinimal"]:
+                    errs.append("chunk %d: event %d delta changed but is not minimally encoded" % (ch["index"], fixed[fi][2]))
+                fi += 1
+                continue
+            fl = next((x for x in floating if not x[2] and x[0] == ev["tick"] and x[1] == body), None)
+            if fl is not None:
+                fl[2] = True
+                if not ev["deltaMinimal"]:
+                    errs.append("chunk %d: re-encoded delta before a moved/added event is not minimal" % ch["index"])
+                continue
+            unexpected.append({"tick": ev["tick"], "bodyHex": body.hex()[:32]})
+        if unexpected:
+            errs.append("chunk %d: %d event(s) not allowed by the intent (first: tick %d %s)" % (ch["index"], len(unexpected), unexpected[0]["tick"], unexpected[0]["bodyHex"]))
+        if fi != len(fixed):
+            errs.append("chunk %d: non-target event(s) missing or reordered (%d/%d matched)" % (ch["index"], fi, len(fixed)))
+        lost = [x for x in floating if not x[2]]
+        if lost:
+            errs.append("chunk %d: %d moved/added event(s) missing" % (ch["index"], len(lost)))
+        if not oe or oe[-1].get("metaType") != 0x2F or oe[-1]["tick"] != se[-1]["tick"]:
+            errs.append("chunk %d: end-of-track missing or its tick changed" % ch["index"])
+        if not structural and len(ob) != len(sb):
+            errs.append("chunk %d: length changed in a value-only edit" % ch["index"])
+        rows.append({"index": ch["index"], "edited": True, "structural": structural, "sourceSha256": sha256_hex(sb),
+                     "outputSha256": sha256_hex(ob), "sourceLength": ch["length"], "outputLength": oc["length"],
+                     "sourceEvents": len(se), "outputEvents": len(oe)})
+    det = {"chunks": rows, "intent": {k: c.meta_info[k] for k in ("valueEdits", "moves", "deletes", "adds")},
+           "editedChunks": c.meta_info["editedChunks"], "structuralTracks": c.meta_info["structuralTracks"]}
+    return mk_check("VM", "fail" if errs else "pass", "編集の意図で許されない差がある" if errs else None, det, errs)
+
+
+# ---------------------------------------------------------------------------
 # Reports
 # ---------------------------------------------------------------------------
 
@@ -914,6 +1233,7 @@ def parse_args(argv):
     ap.add_argument("--export-revision", type=int)
     ap.add_argument("--persisted-revision", type=int)
     ap.add_argument("--output-name")
+    ap.add_argument("--meta-edits", help="meta-edit intent JSON (spec/verify-report.md §6); enables the VM exception check")
     return ap.parse_args(argv)
 
 
@@ -941,6 +1261,23 @@ def run(args, rep):
                      "trailingHex": c.src_cls["trailingHex"]}
     if not os.path.isfile(args.expect):
         raise UsageError("expect file not found: %s" % args.expect)
+    c.meta = None
+    if getattr(args, "meta_edits", None):
+        if args.mode == "reject":
+            raise UsageError("--meta-edits cannot be used with --mode reject")
+        if not os.path.isfile(args.meta_edits):
+            raise UsageError("meta-edit intent not found: %s" % args.meta_edits)
+        intent = load_intent(args.meta_edits)
+        c.orig, c.orig_cls = c.src, c.src_cls
+        ref, c.meta_info = build_reference(c.orig, c.orig_cls, intent)
+        c.src, c.src_cls = ref, classify(ref)
+        c.meta = intent
+        rep["metaEdit"] = {"intentFile": os.path.basename(args.meta_edits), "intentSha256": sha256_hex(file_info(args.meta_edits)),
+                           "edits": len(intent), "referenceSha256": sha256_hex(ref), "referenceSize": len(ref),
+                           "editedChunks": c.meta_info["editedChunks"], "structuralTracks": c.meta_info["structuralTracks"],
+                           "counts": {k: c.meta_info[k] for k in ("valueEdits", "moves", "deletes", "adds")},
+                           "exception": "V1〜V7 は検証器が原本と編集の意図から組み立てた参照列（編集後の原本）に対して判定。VM で原本との差が意図の範囲だけであることを別に確認",
+                           "traditional": None}
     c.expect = load_expect(args.expect, args.mode)
     c.k = c.expect["k"]
     rep["expected"] = {"caseId": c.expect["caseId"], "inputClass": c.expect["inputClass"],
@@ -970,7 +1307,20 @@ def run(args, rep):
             o["revisionNote"] = "出力なし"
 
     checks = [check_v1(c), check_v2(c), check_v3(c), check_v4(c), check_v5(c), check_v6(c), check_v7(c)]
+    if c.meta is not None:
+        checks.append(check_vm(c))
+        # 従来条件（原本そのものに対する V2・V3・V7）も記録する（編集があれば fail になるのが正しい。判定には使わない）
+        t = Ctx()
+        t.__dict__.update(c.__dict__)
+        t.src, t.src_cls = c.orig, c.orig_cls
+        trad = {}
+        for f in (check_v2, check_v3, check_v7):
+            r = f(t)
+            trad[r["id"]] = {"result": r["result"], "reason": r.get("reason"), "errors": (r.get("errors") or [])[:5]}
+        rep["metaEdit"]["traditional"] = trad
     req = required_checks(c)
+    if c.meta is not None:
+        req.add("VM")
     for ch in checks:
         ch["required"] = ch["id"] in req
     rep["checks"] = checks

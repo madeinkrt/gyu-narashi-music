@@ -7,11 +7,16 @@ import type { ManagedNote, ManagedTrack } from './managed.ts';
 import type { Issue } from './issues.ts';
 import { sha256Hex } from './sha256.ts';
 import { utf8Decode, utf8Encode } from './utf8.ts';
-import { _extraStore, _make, exportSong, selfCheck, sortNotes, sourceBytes } from './project.ts';
+import { _extraStore, _make, exportSong, selfCheck, sortNotes, sourceBytes, editedSourceBytes, metaInvariantProblems } from './project.ts';
+import { decodeEdits, parseAddRef } from './meta.ts';
+import type { SourceMetaEdit } from './meta.ts';
+import { checkAssist, normalizeAssist } from './assist.ts';
+import type { AssistSettings } from './assist.ts';
 import type { Project, SelfCheck } from './project.ts';
 
 export const FORMAT_NAME = 'midi-design-project';   // 設計 §4.8 の仮称（試験上の使用。正式名ではない）
-export const FORMAT_VERSION = '0.1.0';
+/** 形式番号「大.小.修」（J15・設計 §4.8）。形式 0.2.0 で小番号を上げた（K-1・B-1。テンポ・拍子・調号の編集の構造化と assist 項目の追加）。 */
+export const FORMAT_VERSION = '0.2.0';
 export const SUPPORTED_MAJOR = 0;
 export const FILE_JSON = 'project.json';
 export const FILE_SONG = 'song.mid';
@@ -32,7 +37,7 @@ export function parseVersion(v: unknown): [number, number, number] | null {
 }
 
 /**
- * 移行の境界。読み込んだ JSON を本版の構造へ移す。現存する版は 0.1.0 だけなので恒等変換。
+ * 移行の境界。読み込んだ JSON を本版の構造へ移す。0.1.0 → 0.2.0 は項目の追加（assist）だけなので恒等変換（assist が無ければ null＝旧データ）。
  * 新しい小番号・修番号の未知項目は捨てずに残す。未知の大番号は呼び出し前に拒否する。
  */
 export function migrateProjectJson(doc: Obj): Obj {
@@ -66,6 +71,8 @@ export function buildProjectJson(p: Project, songSha: string): Obj {
     trackCount: src.tracks.length, chunkCount: src.chunks.length, inputClass: src.classification.inputClass,
     reasons: [...src.classification.reasons] });
   doc.ids = assign(doc.ids, { nextNoteSeq: p.ids.nextNoteSeq, nextTrackSeq: p.ids.nextTrackSeq });
+  // 支援設定（0.2.0）。旧データ（null）は書かない（読み込んだ JSON に無い項目を勝手に作らない。最初の設定変更で核が書く）
+  if (p.assist) doc.assist = normalizeAssist(p.assist) as unknown as Json;
   const oldTracks = Array.isArray(doc.tracks) ? doc.tracks : [];
   const tracks: Json[] = [];
   for (const t of src.tracks) {
@@ -118,10 +125,15 @@ export function serializeBundle(p: Project): BundleResult {
 }
 
 
+/**
+ * 束の読み戻しの照合。原本メタの編集は MIDI が正本なので、編集の記録の形（追加の参照 a<k> の番号・移動と削除＋追加の区別）ではなく、
+ * 編集を反映した原本のバイト列で比べる。
+ */
 function sameState(a: Project, b: Project): boolean {
   const key = (p: Project) => JSON.stringify({ rev: p.revision, ids: p.ids, meta: p.meta,
-    m: p.managed.map((t) => ({ ...t, notes: sortNotes(t.notes) })) });
-  return key(a) === key(b) && a.source.sha256 === b.source.sha256;
+    m: p.managed.map((t) => ({ ...t, notes: sortNotes(t.notes) })), assist: p.assist ? normalizeAssist(p.assist) : null });
+  const ea = editedSourceBytes(a), eb = editedSourceBytes(b);
+  return key(a) === key(b) && a.source.sha256 === b.source.sha256 && ea.length === eb.length && ea.every((x, i) => x === eb[i]);
 }
 
 export type LoadStatus = 'restored' | 'midi-wins' | 'needs-decision' | 'rejected';
@@ -173,12 +185,41 @@ export function loadBundle(files: BundleFiles): LoadResult {
   const meta = { id: String(pj.id), title: String(pj.title), createdAt: String(pj.createdAt), modifiedAt: String(pj.modifiedAt) };
   const songSha = sha256Hex(song);
   const songRead = readSmf(song);
-  // 原本部分の照合（MIDI の中の既存チャンク）
-  const k = songRead.chunks.length - srcRead.chunks.length;
-  let srcPartOk = k >= 0 && song.length >= srcB.length;
-  for (let i = 0; srcPartOk && i < srcB.length; i++) if (i !== 10 && i !== 11 && song[i] !== srcB[i]) srcPartOk = false;
+  // 支援設定（0.2.0 の assist）。無ければ旧データ（null）。あれば形・値域を検査し、不正なら取り込まない
+  let assist: AssistSettings | null = null;
+  if ('assist' in doc) {
+    const bad = checkAssist(doc.assist);
+    if (bad.length) return fail('rejected', issue('E-ASSIST', 'validity', `project.json の assist が不正（${bad.map((x) => x.message).join('／')}）`, null, doc.assist));
+    assist = normalizeAssist(doc.assist as unknown as AssistSettings);
+  }
+  // 原本部分の照合（MIDI の中の既存チャンク）。原本と同じ数・順のチャンクで、差は「トラック数欄」と「編集可能なテンポ・拍子・調号イベント」だけを許す
+  // （原本チャンク方式）。差から原本メタ編集の記録を復元し（decodeEdits：復元した記録で作り直してバイト一致を確かめる）、値域・位置を確かめる。
+  const nSrc = srcRead.chunks.length;
+  const k = songRead.chunks.length - nSrc;
+  let srcPartOk = k >= 0 && !!songRead.header;
+  let metaEdits: SourceMetaEdit[] = [];
+  let srcEnd = srcB.length;
+  if (srcPartOk) {
+    const lastSrc = songRead.chunks[nSrc - 1];
+    srcEnd = nSrc === 0 ? 8 + (songRead.header as NonNullable<SmfRead['header']>).headerLength : lastSrc.offset + 8 + lastSrc.dataLength;
+    if (srcRead.trailing) srcEnd = srcB.length;   // 余りのある原本（保全のみ）は位置で比べる
+    const part = song.subarray(0, srcEnd);
+    let same = part.length === srcB.length;
+    for (let i = 0; same && i < srcB.length; i++) if (i !== 10 && i !== 11 && part[i] !== srcB[i]) same = false;
+    if (!same) {
+      const d = decodeEdits(srcB, srcRead, part);
+      if ('error' in d) srcPartOk = false;
+      else {
+        metaEdits = d.edits;
+        const seqMax = metaEdits.reduce((m, e) => Math.max(m, parseAddRef(e.ref) ?? 0), 0);
+        const probe = _make({ meta: { id: '', title: '', createdAt: '', modifiedAt: '' }, revision: 0, persistedRevision: null, sourceName: '', source: srcRead,
+          managed: [], ids: { nextNoteSeq: 1, nextTrackSeq: 1 }, sourceMetaEdits: metaEdits, metaSeq: seqMax + 1, assist: null }, srcB.slice(), undefined);
+        if (metaInvariantProblems(probe, metaEdits, seqMax + 1).length) srcPartOk = false;
+      }
+    }
+  }
   if (!srcPartOk) return fail('needs-decision', issue('E-SOURCE-TRACKS-CHANGED', 'request', 'song.mid の伴奏部分が原本と違う（伴奏が変わった）。自動では採用しない'));
-  const appended = songRead.chunks.slice(srcRead.chunks.length);
+  const appended = songRead.chunks.slice(nSrc);
   if (songRead.classification.inputClass === 'reject' || appended.some((c) => !c.isTrack) || songRead.trailing && srcRead.classification.inputClass === 'accept') {
     return fail('needs-decision', issue('E-SONG-STRUCTURE', 'request', 'song.mid の追加部分が管理トラックの形でない'));
   }
@@ -235,7 +276,8 @@ export function loadBundle(files: BundleFiles): LoadResult {
     meta, revision: hashMatch ? pj.revision as number : (pj.revision as number) + 1,
     persistedRevision: hashMatch ? pj.revision as number : null,
     sourceName: String(sj.originalName ?? 'acc.mid'), source: srcRead, managed,
-    ids: { nextNoteSeq: seq, nextTrackSeq: ij.nextTrackSeq as number },
+    ids: { nextNoteSeq: seq, nextTrackSeq: ij.nextTrackSeq as number }, sourceMetaEdits: metaEdits,
+    metaSeq: metaEdits.reduce((m, e) => Math.max(m, parseAddRef(e.ref) ?? 0), 0) + 1, assist,
   }, srcB.slice(), clone(doc));
   if (!hashMatch) {
     const sc = selfCheck(project, song);

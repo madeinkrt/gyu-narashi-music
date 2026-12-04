@@ -15,8 +15,8 @@ npm・PyPI からの導入は行っていない。B5 の候補（TypeScript、Vi
 
 | 名称 | 版 | 用途 | ライセンス | 根拠 |
 |---|---|---|---|---|
-| Node.js | v26.14.0（`node` (PATH 上の Node.js)） | 核の実行（型注釈の除去は Node 本体の機能）、`node --test`、試験ランナー | MIT（Node.js 本体。同梱物は個別） | ライセンス原文の所在：Node.js のインストール先にある `LICENSE`（**本便では本文を開いていない＝未確認**） |
-| Python | 3.13.17（`python` (PATH 上の Python 3.13)） | 独立検証器、コーパス生成 | PSF License | 原文の所在：同ディレクトリの `LICENSE.txt`（**本文未確認**） |
+| Node.js | v26.14.0（`C:\Program Files\nodejs\node.exe`） | 核の実行（型注釈の除去は Node 本体の機能）、`node --test`、試験ランナー | MIT（Node.js 本体。同梱物は個別） | ライセンス原文の所在：`C:\Program Files\nodejs\LICENSE`（**本便では本文を開いていない＝未確認**） |
+| Python | 3.13.17（`C:\Users\<user>\AppData\Local\Programs\Python\Python313\python.exe`） | 独立検証器、コーパス生成 | PSF License | 原文の所在：同ディレクトリの `LICENSE.txt`（**本文未確認**） |
 
 - 実行環境は製品に同梱しない。核を PWA に移すときは Vite 等のビルドで `.ts` を変換する（`packages/core/README.md` の移植の注意）。
 - 型検査（tsc）は依存を増やさないため実施していない（限界）。
