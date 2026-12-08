@@ -1,6 +1,8 @@
-# Design, Don't Generate
+# ギュ鳴らし創作ツール【楽曲編】
 
-生成ではなく、設計する — AI 楽曲制作ツール
+設計思想を持った創作ツール — 生成ではなく、設計する
+
+> 旧名：Design, Don't Generate（リポジトリ名も design-dont-generate から改名しました）
 
 > Status: **Work in progress / early alpha.** 実用版は S1 以降の予定です。
 
