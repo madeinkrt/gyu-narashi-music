@@ -37,4 +37,6 @@ S0（最小実証）が完了しました。楽曲制作ツールの中核であ
 
 ## ライセンス
 
-MIT License（`LICENSE` を参照）
+Apache License 2.0（`LICENSE` を参照）
+
+なお、この変更より前に MIT License で公開されたバージョンは、引き続き MIT License で利用できます（過去の公開分への許諾は変わりません）。
